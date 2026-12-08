@@ -86,9 +86,9 @@ test('query, province and combined filters reset an expanded search', () => {
   assert.match(page.status.textContent,/1 of 1 matching mini golf listing\. All/);
   assert.equal(page.more.hidden,true);
   page.query.value=''; page.run(); assert.equal(page.results.children.length,24);
-  page.form.filters=['indoor']; assert.equal(page.run().length,26);
-  assert.equal(page.more.attributes['aria-label'],'Show more (2 mini golf listings)');
-  page.loadMore(); assert.equal(page.results.children.length,26);
+  page.form.filters=['indoor']; assert.equal(page.run().length,25);
+  assert.equal(page.more.attributes['aria-label'],'Show more (1 mini golf listings)');
+  page.loadMore(); assert.equal(page.results.children.length,25);
   page.form.filters=['indoor','glow']; const combined=page.run();
   assert.ok(combined.every(item=>item.features.includes('indoor')&&item.features.includes('glow')));
   assert.equal(page.results.children.length,Math.min(24,combined.length));
@@ -146,4 +146,13 @@ test('cached homepage markup gains pagination on its first search', () => {
   const page=searchPage({legacy:true}); page.province.value='Ontario'; page.run();
   assert.ok(page.pagination()); assert.equal(page.more.hidden,false);
   page.loadMore(); assert.equal(page.results.children.length,48);
+});
+
+test('Brock remains listed outdoors with its winter closure, not under indoor mini golf', () => {
+  const page = searchPage(); page.query.value = 'Brock Golf';
+  page.form.filters = ['indoor']; assert.equal(page.run().length, 0);
+  page.form.filters = ['outdoor']; const matches = page.run();
+  assert.equal(matches.length, 1);
+  assert.match(matches[0].availability, /Closed for the 2026–27 winter/);
+  assert.doesNotMatch(matches[0].search, /9-hole course|indoor mini golf/);
 });
