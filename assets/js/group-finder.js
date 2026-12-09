@@ -1,8 +1,9 @@
 (() => {
 const edge = {
   hours: [[600,1320],[720,1320],[720,1320],[720,1320],[720,1320],[720,1440],[600,1440]],
-  exactLast: true, tax: true, price: age => age < 3 ? null : 1600, holes: 18,
-  note: "Cashless; all course entrants need admission. Check the reservation calendar and group size rules."
+  exactLast: true, tax: true, price: () => 1600, toddlerMaxAge: 3, maxPerHole: 4, holes: 18,
+  policy: "https://www.puttingedge.com/group-booking/",
+  note: "Cashless; check the reservation calendar before visiting."
 };
 const glow = {
   hours: [[600,1380],[720,1260],[720,1260],[720,1260],[720,1260],[720,1470],[600,1470]],
@@ -39,15 +40,19 @@ function calculate({area,date,time,budget,ages}) {
     }
     if(t<open || t>close || (t===close && !v.exactLast)) return [];
     if(v.adultAfter!==undefined && t>=v.adultAfter && ages.some(a=>a<19)) return [];
-    const y=ages.map(v.price);
-    const subtotal=y.includes(null)?null:y.reduce((a,b)=>a+b,0);
+    const toddlers=v.toddlerMaxAge===undefined?0:ages.filter(age=>age<=v.toddlerMaxAge).length;
+    const useToddlerEstimate=toddlers===1 && ages.some(age=>age>=18);
+    const subtotal=toddlers && !useToddlerEstimate?null:ages.reduce((sum,age)=>
+      sum+(useToddlerEstimate && age<=v.toddlerMaxAge?0:v.price(age)),0);
     const total=subtotal===null?null:(v.tax?Math.round(subtotal*113/100):subtotal);
     if(total!==null && total>limit) return [];
     const hold=[];
     if (isHoliday(date)||isHoliday(serviceDate)) hold.push("Holiday hours not confirmed");
     if(v.summerVaries && /-(06|07|08|09)-/.test(serviceDate)) hold.push("Verify the operator’s summer schedule");
     if (!v.exactLast) hold.push("Last start not published");
-    if (subtotal===null) hold.push("Confirm toddler entry and ticket cost");
+    if (useToddlerEstimate) hold.push("Estimate assumes one child age 3 or younger plays free with a paid admission, per Putting Edge’s FAQ; confirm with this branch");
+    if (subtotal===null) hold.push("Putting Edge offers free play for an accompanied child age 3 or younger. Ask the branch how to price this group");
+    if (v.maxPerHole && ages.length>v.maxPerHole) hold.push("Maximum four players per hole; split into smaller groups and ask for consecutive starts");
     if (!v.tax) hold.push("Tax or fees not verified");
     return [{...v,total,hold,close,changed:v.exceptions?.[serviceDate]!==undefined}];
   }).sort((a,b)=>(a.hold.length>0)-(b.hold.length>0)||(a.total??Infinity)-(b.total??Infinity)).slice(0,4);
@@ -88,7 +93,9 @@ function render(event){
     el.append(node("p",v.holes+" holes · "+cost+" · "+(v.hold.length?"Check before relying on this":"Fits published price and start rule")));
     el.append(node("p",(v.changed?"Posted date exception: ":"")+(v.exactLast?"Published last start: ":"Venue closes: ")+clock(v.close)+". "+v.note));
     if(v.hold.length) el.append(node("p",v.hold.join(" · ")+"."));
-    const p=node("p","");p.append(link(v.source,"Check official hours, tickets and reservations"));el.append(p);
+    const p=node("p","");p.append(link(v.source,"Check official hours, tickets and reservations"));
+    if(v.policy) p.append(" · ",link(v.policy,"Putting Edge admission and group rules"));
+    el.append(p);
     out.append(el);
   }
   out.append(node("p","No live availability checked. Costs are per group for mini golf only; confirm checkout and special hours."));

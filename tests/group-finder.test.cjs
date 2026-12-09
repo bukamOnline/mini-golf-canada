@@ -18,3 +18,19 @@ test('late starts cross date boundaries and holidays never look confirmed',()=>{
  assert.ok(calculate({...base,area:'mississauga',time:'00:31'}).length===0);
  assert.ok(calculate({...base,area:'whitby',date:'2026-12-25',budget:100})[0].hold.includes('Holiday hours not confirmed'));
 });
+test('Putting Edge includes one accompanied three-year-old as a conditional estimate',()=>{
+ for(const area of ['vaughan','whitby','toronto']){
+  const r=calculate({...base,area,budget:40,ages:[35,35,3]}).find(v=>v.maxPerHole);
+  assert.equal(r.total,3616); assert.match(r.hold.join(' '),/age 3 or younger.*confirm/);
+  assert.ok(!calculate({...base,area,budget:40,ages:[35,35,4]}).some(v=>v.maxPerHole));
+  assert.equal(calculate({...base,area,budget:60,ages:[35,35,4]}).find(v=>v.maxPerHole).total,5424);
+ }
+ assert.equal(calculate({...base,area:'vaughan',budget:40,ages:[35,2,3]})[0].total,null);
+ assert.equal(calculate({...base,area:'vaughan',budget:40,ages:[13,3]})[0].total,null);
+});
+test('Putting Edge explains the split only for groups larger than four',()=>{
+ const find=ages=>calculate({...base,area:'whitby',budget:100,ages})[0];
+ assert.ok(!find([35,35,8,12]).hold.some(h=>h.includes('split')));
+ assert.equal(find([35,35,8,12,14]).total,9040);
+ assert.match(find([35,35,8,12,14]).hold.join(' '),/split into smaller groups/);
+});
