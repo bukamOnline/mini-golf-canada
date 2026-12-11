@@ -86,9 +86,11 @@ test('query, province and combined filters reset an expanded search', () => {
   assert.match(page.status.textContent,/1 of 1 matching mini golf listing\. All/);
   assert.equal(page.more.hidden,true);
   page.query.value=''; page.run(); assert.equal(page.results.children.length,24);
-  page.form.filters=['indoor']; assert.equal(page.run().length,25);
-  assert.equal(page.more.attributes['aria-label'],'Show more (1 mini golf listings)');
-  page.loadMore(); assert.equal(page.results.children.length,25);
+  page.form.filters=['indoor']; const indoor=page.run();
+  assert.equal(indoor.length,26);
+  assert.ok(indoor.some(item=>item.id==='par-tee-putt-toronto-on'));
+  assert.equal(page.more.attributes['aria-label'],'Show more (2 mini golf listings)');
+  page.loadMore(); assert.equal(page.results.children.length,26);
   page.form.filters=['indoor','glow']; const combined=page.run();
   assert.ok(combined.every(item=>item.features.includes('indoor')&&item.features.includes('glow')));
   assert.equal(page.results.children.length,Math.min(24,combined.length));
