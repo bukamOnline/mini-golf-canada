@@ -16,7 +16,8 @@ test('Toronto age cutoff and Scarborough exception exclude mismatches',()=>{
 test('late starts cross date boundaries and holidays never look confirmed',()=>{
  assert.ok(calculate({...base,area:'mississauga',time:'00:15'}).length===1);
  assert.ok(calculate({...base,area:'mississauga',time:'00:31'}).length===0);
- assert.ok(calculate({...base,area:'whitby',date:'2026-12-25',budget:100})[0].hold.includes('Holiday hours not confirmed'));
+ assert.deepEqual(calculate({...base,area:'whitby',date:'2026-12-25',budget:100}),[]);
+ assert.ok(calculate({...base,area:'whitby',date:'2027-02-15',budget:100})[0].hold.includes('Holiday hours not confirmed'));
 });
 test('Putting Edge includes one accompanied three-year-old as a conditional estimate',()=>{
  for(const area of ['vaughan','whitby','toronto']){

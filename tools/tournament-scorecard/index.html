@@ -17,7 +17,7 @@
   <meta name="theme-color" content="#0f7b45">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="../../site.webmanifest">
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=visitor-decisions-20261021">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=rounds-20261226">
 
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -52,9 +52,9 @@
 
   <meta name="google-adsense-account" content="ca-pub-2494233247909241">
   <script defer src="../../assets/js/listings.js?v=visitor-decisions-20261021"></script>
-  <script defer src="../../assets/js/app.js?v=visitor-decisions-20261021"></script>
+  <script defer src="../../assets/js/app.js?v=rounds-20261226"></script>
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://minigolfcanada.ca/tools/tournament-scorecard/#webpage","name":"Mini Golf Tournament Scorecard","url":"https://minigolfcanada.ca/tools/tournament-scorecard/","description":"Create, total and print a private mini golf scorecard for up to eight players and 36 holes.","isPartOf":{"@id":"https://minigolfcanada.ca/#website"},"dateModified":"2026-09-06"},{"@type":"WebApplication","@id":"https://minigolfcanada.ca/tools/tournament-scorecard/#application","name":"Mini Golf Tournament Scorecard","url":"https://minigolfcanada.ca/tools/tournament-scorecard/","applicationCategory":"LifestyleApplication","operatingSystem":"Any web browser","isAccessibleForFree":true,"publisher":{"@id":"https://minigolfcanada.ca/#organization"}},{"@type":"BreadcrumbList","@id":"https://minigolfcanada.ca/tools/tournament-scorecard/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://minigolfcanada.ca/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://minigolfcanada.ca/tools/"},{"@type":"ListItem","position":3,"name":"Mini Golf Tournament Scorecard","item":"https://minigolfcanada.ca/tools/tournament-scorecard/"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://minigolfcanada.ca/tools/tournament-scorecard/#webpage","name":"Mini Golf Tournament Scorecard","url":"https://minigolfcanada.ca/tools/tournament-scorecard/","description":"Create, total and print a private mini golf scorecard for up to eight players and 36 holes.","isPartOf":{"@id":"https://minigolfcanada.ca/#website"},"dateModified":"2026-12-26"},{"@type":"WebApplication","@id":"https://minigolfcanada.ca/tools/tournament-scorecard/#application","name":"Mini Golf Tournament Scorecard","url":"https://minigolfcanada.ca/tools/tournament-scorecard/","applicationCategory":"LifestyleApplication","operatingSystem":"Any web browser","isAccessibleForFree":true,"publisher":{"@id":"https://minigolfcanada.ca/#organization"}},{"@type":"BreadcrumbList","@id":"https://minigolfcanada.ca/tools/tournament-scorecard/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://minigolfcanada.ca/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://minigolfcanada.ca/tools/"},{"@type":"ListItem","position":3,"name":"Mini Golf Tournament Scorecard","item":"https://minigolfcanada.ca/tools/tournament-scorecard/"}]}]}</script>
 </head>
 <body class="directory-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -88,11 +88,13 @@
       <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span aria-hidden="true">/</span><a href="../">Tools</a><span aria-hidden="true">/</span><span>Mini Golf Tournament Scorecard</span></nav>
       <h1>Mini Golf Tournament Scorecard</h1>
       <p>Create, total and print a private mini golf scorecard for up to eight players and 36 holes.</p>
-      <div class="editorial-meta"><span>Built by <a href="../../research-desk/">Mini Golf Canada Research Desk</a></span><span>Updated September 6, 2026</span></div>
+      <div class="editorial-meta"><span>Built by <a href="../../research-desk/">Mini Golf Canada Research Desk</a></span><span>Updated December 26, 2026</span></div>
     </section>
     <section class="section tool-workspace">
         <div class="tool-panel js-scorecard-tool">
           <div class="tool-heading"><h2>Tournament scorecard</h2><span class="tool-privacy">Names stay in browser</span></div>
+          <details class="round-setup" data-setup open>
+          <summary>Players and round settings</summary>
           <div class="tool-fields scorecard-setup">
             <label><span>Player names, one per line</span><textarea name="players" rows="5">Player 1
 Player 2
@@ -101,9 +103,28 @@ Player 4</textarea></label>
             <label><span>Holes</span><select name="holes"><option>9</option><option selected>18</option><option>27</option><option>36</option></select></label>
             <label><span>Stroke limit per hole</span><input name="limit" type="number" min="2" max="12" value="6"></label>
           </div>
-          <div class="tool-actions"><button type="button" data-scorecard-build>Build scorecard</button><button class="secondary" type="button" data-scorecard-print>Print</button></div>
-          <div class="scorecard-wrap" data-scorecard-result aria-live="polite"></div>
+          <p role="alert" data-score-error></p>
+          <button type="button" data-scorecard-build>Build scorecard</button>
+          </details>
+          <div class="round-save"><p data-score-storage role="status">This browser can save one round on this device.</p>
+          <button class="secondary" type="button" data-reset hidden>Reset round</button></div>
+          <div class="scorecard-wrap" data-scorecard-result hidden>
+            <div class="round-play">
+              <div class="round-head"><strong data-progress></strong><small data-limit></small></div>
+              <div class="hole-nav"><button type="button" data-prev aria-label="Previous hole">←</button>
+                <select data-hole aria-label="Choose hole"></select><button type="button" data-next aria-label="Next hole">→</button></div>
+              <div data-players></div>
+              <div class="tool-actions"><button type="button" class="secondary" data-undo>Undo</button><button type="button" class="secondary" data-first-gap>First unfinished</button></div>
+              <div class="score-announcement" data-score-live role="status"></div>
+              <div data-ranking></div>
+              <p>Tap + for each stroke or enter a score. Subtract to clear a hole. Select a hole to correct it. A dash means unscored.</p>
+            </div>
+            <div class="tool-actions"><button type="button" data-scorecard-print>Print / save PDF</button></div>
+            <div class="article-table-wrap" role="region" aria-label="Full scorecard" tabindex="0"><table class="article-table scorecard-table"></table></div>
+          </div>
+          <noscript>Enable JavaScript to score or print a round.</noscript>
         </div>
+        <script defer src="/assets/js/round-scorecard.js?v=20261226"></script>
         </section>
     <section class="section article-body tool-notes">
         <h2>Scoring notes</h2>
@@ -114,7 +135,7 @@ Player 4</textarea></label>
         <h2>Keep results auditable</h2>
         <p>Use one scorekeeper per group and read each hole back before moving on. At the finish, compare the browser total with the physical card if the venue supplied one. For multiple groups, assign one organizer to receive completed totals and another to resolve rule questions so results are not edited informally during the awards.</p>
         <h2>Privacy and printing</h2>
-        <p>The scorecard runs locally in the browser and does not create an account, leaderboard or server record. Use first names or team labels when a printed card may be left in a public room. Reloading the page clears the working card, so print or save through the browser only after the totals have been checked.</p>
+        <p>The scorecard runs locally in the browser and does not create an account, leaderboard or server record. Use first names or team labels when a printed card may be left in a public room. One round, including names and undo history, stays in this browser if local storage is available. Reset the round when using a shared device. Print a blank card before play or save a checked copy as a PDF. Clearing site data removes your saved round.</p>
         </section>
 
   </main>

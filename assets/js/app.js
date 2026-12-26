@@ -236,6 +236,7 @@
       (item.availability ? '<p class="status-note"><strong>Visit status:</strong> ' + escapeHtml(item.availability) + '</p>' : '') +
       '<div class="tag-row">' + (item.tags || []).slice(0, 4).map(function (tag) { return '<span class="tag">' + escapeHtml(tag) + '</span>'; }).join("") + '</div>' +
       '<div class="course-actions"><a class="text-link" href="' + escapeHtml(relativeToRoot(item.path)) + '">View course</a>' + sideNote + '</div></div>';
+    if (item.visit) article.querySelector(".course-body").insertBefore(window.MGCPlanner.badge(item.visit), article.querySelector(".tag-row"));
     attachImageFallbacks(article);
     return article;
   }
@@ -341,6 +342,10 @@
     var province = provinceInput ? provinceInput.value.trim() : "";
     if (query) params.set("q", query); else params.delete("q");
     if (province) params.set("province", province); else params.delete("province");
+    ["visitDate", "visitTime", "visitStatus"].forEach(function(key) {
+      var value = form.elements[key] && form.elements[key].value;
+      if (value) params.set(key, value); else params.delete(key);
+    });
     var next = params.toString();
     history.replaceState(null, "", next ? "?" + next : location.pathname);
   }
@@ -355,6 +360,12 @@
     var locationPoint = options.location || (form.dataset.locationActive === "true" ? currentLocation : null);
     var usingLocation = !!locationPoint;
     var matches = relevantListings(context);
+    if (form.scheduleFor && form.elements.visitDate.value) {
+      matches = matches.flatMap(function(item) {
+        var visit = form.scheduleFor(item.id);
+        return visit === false ? [] : [Object.assign({}, item, {visit: visit})];
+      });
+    }
     matches = usingLocation
       ? sortByDistance(matches, context.tokens, locationPoint)
       : sortByRelevance(matches, context.tokens);
@@ -560,56 +571,16 @@
     calculate();
   }
 
-  function initScorecardTool() {
-    var root = document.querySelector(".js-scorecard-tool");
-    if (!root) return;
-    var result = root.querySelector("[data-scorecard-result]");
-    function players() {
-      return root.querySelector("[name=players]").value.split(/\n+/).map(function (name) { return name.trim(); }).filter(Boolean).slice(0, 8);
-    }
-    function updateTotals() {
-      result.querySelectorAll("[data-player-total]").forEach(function (cell) {
-        var index = cell.getAttribute("data-player-total");
-        var total = Array.from(result.querySelectorAll('[data-player="' + index + '"]')).reduce(function (sum, input) {
-          return sum + (Number(input.value) || 0);
-        }, 0);
-        cell.textContent = total || "0";
-      });
-    }
-    function build() {
-      var names = players();
-      var holes = Number(root.querySelector("[name=holes]").value || 18);
-      var limit = clamp(Number(root.querySelector("[name=limit]").value || 6), 2, 12);
-      if (!names.length) {
-        result.innerHTML = "<p>Add at least one player name.</p>";
-        return;
-      }
-      var header = names.map(function (name) { return '<th scope="col">' + escapeHtml(name) + "</th>"; }).join("");
-      var rows = "";
-      for (var hole = 1; hole <= holes; hole += 1) {
-        rows += '<tr><th scope="row">' + hole + "</th>" + names.map(function (_, index) {
-          return '<td><input type="number" aria-label="Hole ' + hole + " score for " + escapeHtml(names[index]) + '" min="1" max="' + limit + '" data-player="' + index + '"></td>';
-        }).join("") + "</tr>";
-      }
-      var totals = names.map(function (_, index) { return '<td data-player-total="' + index + '">0</td>'; }).join("");
-      result.innerHTML = '<div class="article-table-wrap"><table class="article-table scorecard-table"><caption>Mini golf scorecard</caption><thead><tr><th scope="col">Hole</th>' + header + "</tr></thead><tbody>" + rows + '</tbody><tfoot><tr><th scope="row">Total</th>' + totals + "</tr></tfoot></table></div>";
-    }
-    root.querySelector("[data-scorecard-build]").addEventListener("click", build);
-    root.querySelector("[data-scorecard-print]").addEventListener("click", function () { window.print(); });
-    result.addEventListener("input", updateTotals);
-    build();
-  }
-
   document.addEventListener("DOMContentLoaded", function () {
     attachImageFallbacks(document);
     initGallerySliders(document);
     initCourseComparison();
     initRoundTimeTool();
     initPartyBudgetTool();
-    initScorecardTool();
     renderMap((window.MGC_LISTINGS || []).slice(0, 24));
 
     document.querySelectorAll(".js-directory-search").forEach(function (form) {
+      if (window.MGCPlanner) form.scheduleFor = window.MGCPlanner.controls(form);
       applyQueryParams(form);
       form.addEventListener("submit", function (event) {
         event.preventDefault();
@@ -622,6 +593,7 @@
         var targetName = event.target && event.target.name;
         if (targetName === "q") return;
         runSearch(form);
+        if (targetName && targetName.indexOf("visit") === 0) updateSearchUrl(form);
         if (targetName === "feature") {
           trackEvent("directory_filter_change", {filter: event.target.value, checked: event.target.checked});
         }
@@ -692,11 +664,25 @@
   });
 })();
 /* Progressive enhancement: every course and source is present without JavaScript. */
-document.querySelectorAll('[data-directory-tool]').forEach(function (root) {
+const directoryTools = document.querySelectorAll('[data-directory-tool]');
+if (directoryTools.length && !window.MGCPlanner) {
+  const planner = document.createElement('script');
+  planner.src = '/assets/js/round-planner.js?v=20261226';
+  planner.onload = () => directoryTools.forEach(root => root.dispatchEvent(new Event('plannerready')));
+  document.head.append(planner);
+}
+directoryTools.forEach(function (root) {
   var entries = Array.from(root.querySelectorAll('[data-directory-entry]'));
   var form = root.querySelector('form');
   var status = root.querySelector('[data-directory-status]');
   var selectedOnly = root.querySelector('[name=selected-only]');
+  var scheduleFor;
+  function enableSchedule() {
+    scheduleFor = window.MGCPlanner.controls(form);
+    update();
+  }
+  root.addEventListener('plannerready', enableSchedule, {once:true});
+  if (window.MGCPlanner) enableSchedule();
   function normalize(value) { return value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
   function update() {
     var query = normalize((form.querySelector('[name=course-query]').value || '').trim());
@@ -710,6 +696,13 @@ document.querySelectorAll('[data-directory-tool]').forEach(function (root) {
         (!setting || entry.dataset.settings.split(' ').indexOf(setting) !== -1) &&
         (!city || entry.dataset.city === city) &&
         (!selectedOnly || !selectedOnly.checked || (pick && pick.checked));
+      var note = entry.querySelector('.visit-note');
+      if (note) note.remove();
+      if (show && scheduleFor) {
+        var visit = scheduleFor(entry.dataset.courseId);
+        if (visit === false) show = false;
+        else if (visit) (entry.querySelector('th,.course-body') || entry).append(window.MGCPlanner.badge(visit));
+      }
       entry.hidden = !show;
       if (show) visible++;
     });
